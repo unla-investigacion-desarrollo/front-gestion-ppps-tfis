@@ -516,13 +516,15 @@ const Register: React.FC = () => {
                 {status === 'loading' ? 'Registrando…' : 'Registrarme'}
                 <FaArrowRight size={13} />
               </button>
-              <button
-                type="button"
-                className="btn-register-cancel"
-                onClick={handleCancel}
-              >
-                Cancelar
-              </button>
+              {status !== 'loading' && (
+                <button
+                  type="button"
+                  className="btn-register-cancel"
+                  onClick={handleCancel}
+                >
+                  Cancelar
+                </button>
+              )}
             </div>
           </form>
         </div>
