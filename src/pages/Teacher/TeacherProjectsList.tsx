@@ -435,6 +435,39 @@ const TeacherProjectsList: React.FC = () => {
     }
   };
 
+  const handleEditProject = async (project: Project) => {
+    if (project.descripcion) {
+      setActiveEditProject(project);
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token') || '';
+      const response = await projectService.getProjectById(project.id, token);
+      const projectDetail = response?.project || response;
+
+      if (!projectDetail) {
+        throw new Error('No se pudo obtener el detalle del proyecto');
+      }
+
+      setActiveEditProject(
+        normalizeBackendProject({
+          ...project,
+          ...projectDetail,
+        })
+      );
+    } catch (error: any) {
+      window.dispatchEvent(
+        new CustomEvent('toast', {
+          detail: {
+            message: error.message || 'Error al cargar el detalle del proyecto',
+            type: 'error',
+          },
+        })
+      );
+    }
+  };
+
   // Eliminar proyecto (solo ADMIN y SUPERADMIN)
   const handleDeleteProject = (project: Project) => {
     setProjectToDelete(project);
@@ -516,7 +549,7 @@ const TeacherProjectsList: React.FC = () => {
           onRemoveStudent={handleRemoveStudent}
           onRemoveCoTeacher={handleRemoveCoTeacher}
           onActivityClick={(project) => setActiveActivityProject(project)}
-          onEditClick={(project) => setActiveEditProject(project)}
+          onEditClick={handleEditProject}
           onDeleteClick={isAdminOrSuperAdmin ? handleDeleteProject : undefined}
           onRequestJoinClick={isTutor ? handleRequestJoin : undefined}
           pendingProjectIds={pendingProjectIds}

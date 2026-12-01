@@ -190,6 +190,7 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
     categoria: project.categoria || project.projectType?.name || '',
   });
   const [formErrors, setFormErrors] = useState<{ titulo?: string; descripcion?: string }>({});
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
   // Realiza las validaciones de campos antes del envío
   const validateForm = () => {
@@ -217,7 +218,7 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
   return (
     <>
       <div className="modal fade show custom-modal-dialog-wrapper" tabIndex={-1}>
-        <div className="modal-dialog modal-md modal-dialog-centered">
+        <div className="modal-dialog modal-md modal-dialog-centered" style={{ maxWidth: '600px' }}>
           <div className="modal-content custom-modal-content">
             <div className="modal-header custom-modal-header">
               <h5 className="modal-title" style={{ fontWeight: 600, color: 'var(--unla-primary, #64001d)' }}>
@@ -280,13 +281,22 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({
                   <textarea
                     id="editDescTextarea"
                     className={`form-control ${formErrors.descripcion ? 'is-invalid' : ''}`}
-                    rows={4}
+                    rows={isDescriptionExpanded ? 10 : 4}
                     required
                     placeholder="Escribí una descripción detallada (mínimo 20 caracteres)"
                     value={formValues.descripcion}
                     onChange={(e) => setFormValues({ ...formValues, descripcion: e.target.value })}
                   />
                   {formErrors.descripcion && <div className="invalid-feedback">{formErrors.descripcion}</div>}
+                  <button
+                    type="button"
+                    className="btn btn-link d-block mx-auto p-0 mt-2"
+                    aria-expanded={isDescriptionExpanded}
+                    aria-controls="editDescTextarea"
+                    onClick={() => setIsDescriptionExpanded((expanded) => !expanded)}
+                  >
+                    Ver {isDescriptionExpanded ? 'menos' : 'más'}
+                  </button>
                 </div>
               </div>
 
