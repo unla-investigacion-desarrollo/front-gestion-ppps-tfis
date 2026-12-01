@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -73,6 +73,7 @@ const Register: React.FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const status = useSelector(selectUsersStatus);
+  const registrationRequestRef = useRef<{ abort: () => void } | null>(null);
 
   const initialFormState = {
     email: '',
@@ -119,6 +120,10 @@ const Register: React.FC = () => {
         ? value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]/g, '')
         : name === 'dni'
         ? value.replace(/\D/g, '').slice(0, 8)
+        : name === 'yearOfAdmission'
+        ? value.replace(/\D/g, '').slice(0, 4)
+        : name === 'completedCoursesWithFinal' || name === 'completedCoursesWithoutFinal'
+        ? value.replace(/\D/g, '').slice(0, 2)
         : value;
 
     setForm((previousForm) => ({ ...previousForm, [name]: sanitizedValue }));
@@ -137,15 +142,40 @@ const Register: React.FC = () => {
     dispatch(clearUsersError());
 
     const validationErrors: Record<string, string> = {};
+    Object.entries(form).forEach(([field, value]) => {
+      if (!value.trim()) {
+        validationErrors[field] = 'Completá el campo.';
+      }
+    });
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const namePattern = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s]+$/;
-    if (!form.nombre.trim() || !namePattern.test(form.nombre.trim())) {
+    if (form.email.trim() && !emailPattern.test(form.email.trim())) {
+      validationErrors.email = 'Ingresá un email válido.';
+    }
+    if (form.nombre.trim() && !namePattern.test(form.nombre.trim())) {
       validationErrors.nombre = 'Ingresá un nombre usando solo letras.';
     }
-    if (!form.apellido.trim() || !namePattern.test(form.apellido.trim())) {
+    if (form.apellido.trim() && !namePattern.test(form.apellido.trim())) {
       validationErrors.apellido = 'Ingresá un apellido usando solo letras.';
     }
-    if (!/^\d{7,8}$/.test(form.dni)) {
+    if (form.dni.trim() && !/^\d{7,8}$/.test(form.dni)) {
       validationErrors.dni = 'El DNI debe tener 7 u 8 dígitos numéricos.';
+    }
+    if (form.yearOfAdmission.trim() && !/^\d{4}$/.test(form.yearOfAdmission)) {
+      validationErrors.yearOfAdmission = 'El año de ingreso debe tener 4 dígitos.';
+    }
+    if (
+      form.completedCoursesWithFinal.trim() &&
+      !/^\d{1,2}$/.test(form.completedCoursesWithFinal)
+    ) {
+      validationErrors.completedCoursesWithFinal = 'Ingresá hasta 2 dígitos numéricos.';
+    }
+    if (
+      form.completedCoursesWithoutFinal.trim() &&
+      !/^\d{1,2}$/.test(form.completedCoursesWithoutFinal)
+    ) {
+      validationErrors.completedCoursesWithoutFinal = 'Ingresá hasta 2 dígitos numéricos.';
     }
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -153,7 +183,7 @@ const Register: React.FC = () => {
     }
 
     try {
-      await dispatch<any>(
+      const registrationRequest = dispatch<any>(
         registerStudent({
           nombre: form.nombre.trim(),
           apellido: form.apellido.trim(),
@@ -164,12 +194,16 @@ const Register: React.FC = () => {
           completedCoursesWithFinal: form.completedCoursesWithFinal,
           completedCoursesWithoutFinal: form.completedCoursesWithoutFinal,
         })
-      ).unwrap();
+      );
+      registrationRequestRef.current = registrationRequest;
+      await registrationRequest.unwrap();
 
       setRegisteredEmail(form.email.trim());
       setShowSuccessModal(true);
       setForm(initialFormState);
     } catch (registrationError: any) {
+      if (registrationError?.name === 'AbortError') return;
+
       const rawMessages: string[] = Array.isArray(registrationError)
         ? registrationError.map(String)
         : typeof registrationError === 'string'
@@ -205,7 +239,14 @@ const Register: React.FC = () => {
       if (generalMessages.length > 0) {
         setGeneralError(generalMessages.join('. '));
       }
+    } finally {
+      registrationRequestRef.current = null;
     }
+  };
+
+  const handleCancel = () => {
+    registrationRequestRef.current?.abort();
+    navigate('/login');
   };
 
   return (
@@ -355,11 +396,13 @@ const Register: React.FC = () => {
                 <div className="register-input-wrapper">
                   <FaCalendarDays className="register-input-icon" />
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     id="yearOfAdmission"
                     name="yearOfAdmission"
                     className={`register-input ${errors.yearOfAdmission ? 'is-invalid' : ''}`}
                     placeholder="Ej. 2024"
+                    maxLength={4}
                     value={form.yearOfAdmission}
                     onChange={handleChange}
                   />
@@ -376,11 +419,13 @@ const Register: React.FC = () => {
                 <div className="register-input-wrapper">
                   <FaFileLines className="register-input-icon" />
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     id="completedCoursesWithFinal"
                     name="completedCoursesWithFinal"
                     className={`register-input ${errors.completedCoursesWithFinal ? 'is-invalid' : ''}`}
                     placeholder="Ej. 2"
+                    maxLength={2}
                     value={form.completedCoursesWithFinal}
                     onChange={handleChange}
                   />
@@ -397,11 +442,13 @@ const Register: React.FC = () => {
                 <div className="register-input-wrapper">
                   <FaFileLines className="register-input-icon" />
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     id="completedCoursesWithoutFinal"
                     name="completedCoursesWithoutFinal"
                     className={`register-input ${errors.completedCoursesWithoutFinal ? 'is-invalid' : ''}`}
                     placeholder="Ej. 1"
+                    maxLength={2}
                     value={form.completedCoursesWithoutFinal}
                     onChange={handleChange}
                   />
@@ -449,6 +496,17 @@ const Register: React.FC = () => {
             </div>
 
             {/* Botones de Acción */}
+            {status === 'loading' && (
+              <div className="register-loading-message" role="status" aria-live="polite">
+                <span
+                  className="spinner-border spinner-border-sm text-danger"
+                  aria-hidden="true"
+                />
+                <span>
+                  Esta acción puede demorar unos minutos. Te avisaremos por email cuando haya terminado.
+                </span>
+              </div>
+            )}
             <div className="register-actions-row">
               <button
                 type="submit"
@@ -461,7 +519,7 @@ const Register: React.FC = () => {
               <button
                 type="button"
                 className="btn-register-cancel"
-                onClick={() => navigate('/login')}
+                onClick={handleCancel}
               >
                 Cancelar
               </button>
