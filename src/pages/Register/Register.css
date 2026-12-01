@@ -281,6 +281,14 @@
   text-decoration: underline;
 }
 
+.register-loading-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #475569;
+  font-size: 13px;
+}
+
 /* Botones de Acción */
 .register-actions-row {
   display: flex;
